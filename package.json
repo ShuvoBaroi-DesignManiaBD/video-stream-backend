@@ -1,0 +1,28 @@
+{
+  "name": "video-streaming-server",
+  "version": "1.0.0",
+  "description": "Secure Express.js video streaming server with authentication and range request support",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "express",
+    "video",
+    "streaming",
+    "authentication",
+    "security",
+    "range-requests"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.1",
+    "dotenv": "^16.4.5"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
