@@ -65,6 +65,12 @@ const ERROR_MESSAGES = {
 const SUCCESS_MESSAGES = {
   SERVER_HEALTHY: 'Server is healthy and operational',
   VIDEO_LIST_SUCCESS: 'Video list retrieved successfully',
+  VIDEOS_RETRIEVED: 'Videos retrieved successfully',
+  VIDEO_INFO_RETRIEVED: 'Video information retrieved successfully',
+  SEARCH_COMPLETED: 'Search completed successfully',
+  STATISTICS_RETRIEVED: 'Statistics retrieved successfully',
+  METADATA_RETRIEVED: 'Metadata retrieved successfully',
+  VIDEO_EXISTS: 'Video exists',
   STREAM_SUCCESS: 'Video streaming initiated successfully'
 };
 
@@ -160,6 +166,17 @@ const API_ENDPOINTS = {
     path: '/health',
     method: 'GET',
     description: 'Server health check'
+  }
+  ,
+  NEWLY_ADDED: {
+    path: '/videos/newly-added',
+    method: 'GET',
+    description: 'Return newly added videos with optional quantity limit'
+  },
+  REFRESH_NEWLY_ADDED: {
+    path: '/videos/maintenance/refresh-new',
+    method: 'POST',
+    description: 'Refresh tracker cache for newly added videos'
   }
 };
 

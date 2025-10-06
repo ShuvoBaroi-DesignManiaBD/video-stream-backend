@@ -14,6 +14,8 @@ const fs = require('fs');
 const path = require('path');
 const config = require('../config');
 const CacheService = require('./CacheService');
+const VideoTrackerService = require('./VideoTrackerService');
+const VideoMetadataService = require('./VideoMetadataService');
 const { createLogger } = require('../utils/logger');
 const { ERROR_MESSAGES, MIME_TYPES, VIDEO_EXTENSIONS } = require('../utils/constants');
 
@@ -32,6 +34,43 @@ let listResult = { success: false, videos: [], total: 0, page: 1, limit: 50 };
  * Video Service class with ultra performance optimizations
  */
 class VideoService {
+  /**
+   * Get newly added videos, optionally limited to last N.
+   * Combines core video info with extracted title/description.
+   * @param {number|null} quantity - Positive number or null for all
+   * @returns {Promise<{success:boolean, videos:Array, total:number}>}
+   */
+  static async getNewlyAddedVideos(quantity = null) {
+    try {
+      const tracker = VideoTrackerService.getNewVideos();
+      if (!tracker.success) {
+        return { success: false, error: tracker.error, videos: [], total: 0 };
+      }
+      let list = tracker.videos;
+      // Limit to last N if quantity provided
+      if (typeof quantity === 'number' && quantity > 0) {
+        list = list.slice(0, quantity);
+      }
+
+      const results = [];
+      for (const item of list) {
+        const info = this.getVideoInfo(item.filename);
+        if (!info.success) continue;
+        const titleDesc = await VideoMetadataService.extractTitleDescription(info.video.path);
+        results.push({
+          title: titleDesc.title,
+          description: titleDesc.description,
+          ...info.video,
+          addedAt: item.addedAt
+        });
+      }
+
+      return { success: true, videos: results, total: results.length };
+    } catch (error) {
+      logger.error(`Error in getNewlyAddedVideos: ${error.message}`);
+      return { success: false, error: 'Failed to get newly added videos', videos: [], total: 0 };
+    }
+  }
   /**
    * Get video list with aggressive caching and minimal allocations
    * @param {Object} options - Query options
@@ -104,6 +143,7 @@ class VideoService {
           
           // Create minimal video object
           videos.push({
+            id: this.generateVideoId(videoInfo.filename, ext, videoInfo.size),
             filename: videoInfo.filename,
             displayName: videoInfo.filename.replace(/\.[^/.]+$/, ''),
             size: videoInfo.size,
@@ -200,6 +240,7 @@ class VideoService {
         
         // Create minimal video info
         const video = {
+          id: this.generateVideoId(filename, ext, fileStats.size),
           filename: filename,
           displayName: filename.replace(/\.[^/.]+$/, ''),
           size: fileStats.size,
@@ -412,6 +453,34 @@ class VideoService {
     const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  }
+
+  /**
+   * Generate unique video ID combining size, extension, and last three digits of filename
+   * @param {string} filename - Video filename
+   * @param {string} ext - File extension (with leading dot)
+   * @param {number} size - File size in bytes
+   * @returns {string} Generated unique ID
+   */
+  static generateVideoId(filename, ext, size) {
+    const baseName = filename.replace(/\.[^/.]+$/, '');
+    const digits = (baseName.match(/\d+/g) || []).join('');
+    const lastThreeRaw = digits.length > 0 ? digits.slice(-3) : '';
+    const lastThree = lastThreeRaw.padStart(3, '0');
+
+    // Normalize extension to 4 alphanumeric characters (pad/truncate), uppercase
+    const cleanExt = (ext.startsWith('.') ? ext.slice(1) : ext)
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '');
+    const extFixed = (cleanExt.length >= 4 ? cleanExt.slice(0, 4) : cleanExt.padEnd(4, '0')).toUpperCase();
+
+    // Encode size to base36 for compactness, fixed 8 chars, uppercase
+    let size36 = Math.max(0, Number(size || 0)).toString(36).toUpperCase();
+    if (size36.length < 8) size36 = size36.padStart(8, '0');
+    else if (size36.length > 8) size36 = size36.slice(-8);
+
+    // Compose 15-char alphanumeric ID: 8 (size) + 4 (ext) + 3 (digits)
+    return `${size36}${extFixed}${lastThree}`;
   }
 
   /**

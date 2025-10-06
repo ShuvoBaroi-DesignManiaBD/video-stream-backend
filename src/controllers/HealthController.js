@@ -380,7 +380,9 @@ class HealthController {
           health: '/health',
           videos: '/videos',
           streaming: '/videos/:filename',
-          status: '/status'
+          status: '/status',
+          newlyAdded: '/videos/newly-added',
+          refreshNewlyAdded: '/videos/maintenance/refresh-new'
         },
         features: [
           'Video streaming with range requests',

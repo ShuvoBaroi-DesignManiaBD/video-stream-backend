@@ -179,22 +179,25 @@ class VideoController {
       logger.info(`Searching videos with criteria: ${JSON.stringify(criteria)}`);
       
       // Search videos using service
-      const result = await VideoService.searchVideos(criteria);
+      const result = await VideoService.searchVideos(criteria.query || '', {
+        limit: 50,
+        sortBy: 'name'
+      });
       
       if (!result.success) {
         throw createError('app', result.error, { statusCode: HTTP_STATUS.INTERNAL_SERVER_ERROR });
       }
       
-      logger.info(`Search completed: ${result.totalResults} videos found`);
+      logger.info(`Search completed: ${result.total} videos found`);
       
       // Send response
       res.status(HTTP_STATUS.OK).json({
         success: true,
         message: SUCCESS_MESSAGES.SEARCH_COMPLETED,
         data: {
-          videos: result.videos,
-          searchCriteria: result.searchCriteria,
-          totalResults: result.totalResults
+          videos: result.results,
+          searchCriteria: criteria,
+          totalResults: result.total
         }
       });
       
@@ -333,6 +336,67 @@ class VideoController {
       
     } catch (error) {
       logger.error(`Error in checkVideoExists for ${req.params.filename}: ${error.message}`);
+      throw error;
+    }
+  }
+
+  /**
+   * Get newly added videos with optional quantity limit
+   * @param {Object} req - Express request
+   * @param {Object} res - Express response
+   */
+  static async getNewlyAdded(req, res) {
+    try {
+      const { quantity } = req.query;
+      let qty = null;
+      if (typeof quantity !== 'undefined') {
+        if (typeof quantity === 'string' && quantity.toLowerCase() === 'all') {
+          qty = null;
+        } else {
+          const n = Number(quantity);
+          if (!Number.isFinite(n) || n <= 0 || !Number.isInteger(n)) {
+            throw createError('validation', 'quantity must be a positive integer or "all"');
+          }
+          qty = n;
+        }
+      }
+
+      const result = await VideoService.getNewlyAddedVideos(qty);
+      if (!result.success) {
+        throw createError('app', result.error, { statusCode: HTTP_STATUS.INTERNAL_SERVER_ERROR });
+      }
+
+      res.status(HTTP_STATUS.OK).json({
+        success: true,
+        message: SUCCESS_MESSAGES.VIDEOS_RETRIEVED,
+        data: {
+          total: result.total,
+          videos: result.videos
+        }
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  /**
+   * Refresh tracker for newly added videos
+   * @param {Object} _req - Express request
+   * @param {Object} res - Express response
+   */
+  static async refreshNewlyAdded(_req, res) {
+    try {
+      const VideoTrackerService = require('../services/VideoTrackerService');
+      const result = VideoTrackerService.refreshNewVideos();
+      if (!result.success) {
+        throw createError('app', result.error, { statusCode: HTTP_STATUS.INTERNAL_SERVER_ERROR });
+      }
+      res.status(HTTP_STATUS.OK).json({
+        success: true,
+        message: SUCCESS_MESSAGES.VIDEOS_RETRIEVED,
+        data: { total: result.videos.length }
+      });
+    } catch (error) {
       throw error;
     }
   }

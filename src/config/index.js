@@ -64,7 +64,7 @@ const configSchema = {
  */
 const rateLimitConfig = {
   RATE_LIMIT_WINDOW: 15 * 60 * 1000, // 15 minutes
-  RATE_LIMIT_MAX_REQUESTS: 100, // Max requests per window
+  RATE_LIMIT_MAX_REQUESTS: 1000, // Max requests per window
   AUTH_RATE_LIMIT_MAX: 5 // Max auth attempts per window
 };
 
@@ -86,7 +86,7 @@ function validateConfigValue(key, value, schema) {
 
   // Convert string values to appropriate types
   let convertedValue = value;
-  
+
   if (schema.type === 'number') {
     convertedValue = parseInt(value, 10);
     if (isNaN(convertedValue)) {
@@ -235,14 +235,14 @@ module.exports = {
   DEBUG_MODE: config.DEBUG_MODE,
   MAX_FILE_SIZE: config.MAX_FILE_SIZE,
   NODE_ENV: process.env.NODE_ENV || 'development',
-  
+
   // Rate limiting configuration
   RATE_LIMIT: {
     WINDOW_MS: rateLimitConfig.RATE_LIMIT_WINDOW,
     MAX_REQUESTS: rateLimitConfig.RATE_LIMIT_MAX_REQUESTS,
     AUTH_MAX_REQUESTS: rateLimitConfig.AUTH_RATE_LIMIT_MAX
   },
-  
+
   // Structured exports
   server,
   auth,
@@ -250,7 +250,7 @@ module.exports = {
   security,
   mimeTypes,
   getConfigSummary,
-  
+
   // MIME types for easy access
   MIME_TYPES: mimeTypes,
   ALLOWED_EXTENSIONS: video.allowedExtensions
